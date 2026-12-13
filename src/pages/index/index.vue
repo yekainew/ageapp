@@ -193,7 +193,7 @@
 import { getFullBirthdayInfo, calcExactAge } from '../../utils/age.js';
 import { Solar, Lunar } from 'lunar-javascript';
 import { solarToLunar, lunarToSolar, getShiChen } from '../../utils/lunar.js';
-import { getHistory, addHistory } from '../../utils/history.js';
+import { getHistory, addHistory, clearHistory } from '../../utils/history.js';
 
 const LUNAR_MONTH_NAMES = ['', '正月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '冬月', '腊月'];
 const LUNAR_DAY_NAMES = ['初一', '初二', '初三', '初四', '初五', '初六', '初七', '初八', '初九', '初十',
@@ -466,7 +466,6 @@ export default {
         content: '确定要清空所有历史记录吗？',
         success: (res) => {
           if (res.confirm) {
-            const { clearHistory } = require('../../utils/history.js');
             clearHistory();
             this.historyCount = 0;
             uni.showToast({ title: '已清空', icon: 'success' });

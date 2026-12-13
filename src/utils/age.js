@@ -5,6 +5,7 @@
  */
 import { Solar, Lunar } from 'lunar-javascript';
 import { getShiChen, getWuXing, solarToLunar } from './lunar.js';
+import { getStroke } from './kangxi.js';
 
 /**
  * 获取当前时间
@@ -172,7 +173,11 @@ function getNaYinWuXing(naYin) {
 }
 
 /**
- * 姓名打分（简易算法，基于五格数理）
+ * 姓名打分（五格数理，基于康熙字典笔画）
+ * 五格规则：
+ * - 单名（2字）：天格=姓笔画+1，人格=姓+名，地格=名+1，外格=2，总格=姓+名
+ * - 复名（3字）：天格=姓+1（单姓）或姓笔画之和（复姓按惯例也取+1），人格=姓末字+名首字，
+ *   地格=名首字+名末字，外格=总格-人格+1（简化：天格+地格-人格+1）
  * @param {string} name 姓名
  * @returns {{score, wuGe, suggestion}}
  */
@@ -183,52 +188,85 @@ export function nameScore(name) {
 
   const trimmed = name.trim();
   const len = trimmed.length;
+  const chars = [...trimmed]; // 支持 emoji 等多码点字符
 
-  // 简易五格计算（基于康熙笔画）
-  // 这里用简化算法：基于字符 Unicode 码点和长度
-  let totalStrokes = 0;
-  for (const ch of trimmed) {
-    // 简化：用字符码点取模
-    totalStrokes += (ch.charCodeAt(0) % 30) + 1;
+  // 康熙笔画
+  const strokes = chars.map(c => getStroke(c));
+  const total = strokes.reduce((a, b) => a + b, 0);
+
+  // 五格计算
+  let tianGe, renGe, diGe, waiGe, zongGe;
+  if (len === 1) {
+    // 单字名
+    tianGe = strokes[0] + 1;
+    renGe = strokes[0] + 1;
+    diGe = strokes[0] + 1;
+    waiGe = 2;
+    zongGe = strokes[0];
+  } else if (len === 2) {
+    // 双字名（单姓+单名）
+    tianGe = strokes[0] + 1;
+    renGe = strokes[0] + strokes[1];
+    diGe = strokes[1] + 1;
+    waiGe = tianGe + diGe - renGe + 1 > 0 ? tianGe + diGe - renGe + 1 : 2;
+    zongGe = total;
+  } else {
+    // 三字及以上（单姓+双名）
+    tianGe = strokes[0] + 1;
+    renGe = strokes[1] + strokes[2];
+    diGe = strokes.slice(1).reduce((a, b) => a + b, 0);
+    zongGe = total;
+    waiGe = zongGe - renGe + 1 > 0 ? zongGe - renGe + 1 : 1;
   }
 
-  // 天格、人格、地格、外格、总格
-  const tianGe = len === 1 ? totalStrokes + 1 : (trimmed.charCodeAt(0) % 20) + 1;
-  const renGe = len >= 2 ? (trimmed.charCodeAt(0) % 25) + (trimmed.charCodeAt(1) % 20) + 1 : totalStrokes + 1;
-  const diGe = len >= 2 ? (trimmed.charCodeAt(1) % 20) + (trimmed.charCodeAt(len - 1) % 15) + 1 : totalStrokes + 1;
-  const waiGe = len >= 3 ? (trimmed.charCodeAt(0) % 15) + (trimmed.charCodeAt(len - 1) % 10) + 1 : (trimmed.charCodeAt(len - 1) % 12) + 1;
-  const zongGe = totalStrokes;
+  // 数理五行（1/2木 3/4火 5/6土 7/8金 9/0水，按尾数）
+  const geWuXing = [tianGe, renGe, diGe, waiGe, zongGe].map(n => {
+    const tail = n % 10;
+    if (tail === 1 || tail === 2) return '木';
+    if (tail === 3 || tail === 4) return '火';
+    if (tail === 5 || tail === 6) return '土';
+    if (tail === 7 || tail === 8) return '金';
+    return '水';
+  });
 
-  // 五行属性
-  const wuXingList = ['木', '火', '土', '金', '水'];
-  const geWuXing = [
-    wuXingList[tianGe % 5],
-    wuXingList[renGe % 5],
-    wuXingList[diGe % 5],
-    wuXingList[waiGe % 5],
-    wuXingList[zongGe % 5]
+  // 数理吉凶表（81数理，1-81循环）
+  const luckySet = new Set([1, 3, 5, 6, 7, 8, 11, 13, 15, 16, 17, 18, 21, 23, 24, 25, 29, 31, 32, 33, 35, 37, 39, 41, 45, 47, 48, 52, 55, 57, 61, 63, 65, 67, 68, 73, 75, 77, 78, 81]);
+  const unluckySet = new Set([2, 4, 9, 10, 12, 14, 19, 20, 22, 26, 27, 28, 30, 34, 36, 38, 40, 42, 43, 44, 46, 49, 50, 51, 53, 54, 56, 58, 59, 60, 62, 64, 66, 69, 70, 71, 72, 74, 76, 79, 80]);
+  const mod81 = (n) => ((n - 1) % 81) + 1;
+
+  let score = 50;
+
+  // 五格各自吉凶（人格权重最高）
+  const geList = [
+    { num: tianGe, weight: 0.1 },
+    { num: renGe, weight: 0.35 },
+    { num: diGe, weight: 0.2 },
+    { num: waiGe, weight: 0.1 },
+    { num: zongGe, weight: 0.25 }
   ];
+  let geScore = 0;
+  geList.forEach(g => {
+    const m = mod81(g.num);
+    if (luckySet.has(m)) geScore += g.weight * 30;
+    else if (unluckySet.has(m)) geScore -= g.weight * 20;
+    else geScore += g.weight * 5;
+  });
+  score += geScore;
 
-  // 计算分数（基于五行生克和数理吉凶）
-  let score = 70;
+  // 三才配置（天格-人格-地格五行）生克
+  const sheng = { '木': '火', '火': '土', '土': '金', '金': '水', '水': '木' };
+  const ke = { '木': '土', '土': '水', '水': '火', '火': '金', '金': '木' };
+  const t = geWuXing[0], r = geWuXing[1], d = geWuXing[2];
+  if (sheng[t] === r && sheng[r] === d) score += 15; // 三才顺生，大吉
+  else if (sheng[t] === r || sheng[r] === d) score += 8; // 部分相生
+  else if (ke[t] === r && ke[r] === d) score -= 10; // 三才全克，凶
+  else if (ke[t] === r || ke[r] === d) score -= 5; // 部分相克
 
-  // 人格生总格加分
-  const shengMap = { '木': '火', '火': '土', '土': '金', '金': '水', '水': '木' };
-  const keMap = { '木': '土', '土': '水', '水': '火', '火': '金', '金': '木' };
+  // 人格与总格关系（主运副运）
+  if (sheng[geWuXing[1]] === geWuXing[4]) score += 8;
+  if (ke[geWuXing[1]] === geWuXing[4]) score -= 4;
 
-  if (shengMap[geWuXing[1]] === geWuXing[4]) score += 10;
-  if (keMap[geWuXing[1]] === geWuXing[4]) score -= 5;
-
-  // 数理吉凶（31、32、33、35、37、39、41、45、47、48 为吉）
-  const luckyNums = [1, 3, 5, 6, 7, 8, 11, 13, 15, 16, 17, 18, 21, 23, 24, 25, 29, 31, 32, 33, 35, 37, 39, 41, 45, 47, 48];
-  if (luckyNums.includes(zongGe % 81)) score += 15;
-  if (luckyNums.includes(renGe % 81)) score += 10;
-
-  // 五行平衡
-  const uniqueWuXing = new Set(geWuXing);
-  if (uniqueWuXing.size >= 3) score += 5;
-
-  score = Math.min(100, Math.max(0, score));
+  score = Math.min(100, Math.max(0, Math.round(score)));
 
   // 建议
   let suggestion = '';
@@ -236,7 +274,7 @@ export function nameScore(name) {
   else if (score >= 80) suggestion = '聪慧过人，贵人相助，事业有成。';
   else if (score >= 70) suggestion = '资质尚可，勤勉可成，大器晚成。';
   else if (score >= 60) suggestion = '平稳之格，修身养性，厚积薄发。';
-  else suggestion = '需努力拼搏，方得Success，持之以恒。';
+  else suggestion = '需努力拼搏，持之以恒，方可成功。';
 
   return {
     score,

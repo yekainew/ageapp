@@ -153,7 +153,7 @@
 <script>
 import { getHistory, updateHistory, deleteHistory, clearHistory, formatTime } from '../../utils/history.js';
 import { getFullBirthdayInfo, calcExactAge } from '../../utils/age.js';
-import { solarToLunar } from '../../utils/lunar.js';
+import { solarToLunar, lunarToSolar } from '../../utils/lunar.js';
 
 const AVATAR_COLORS = ['#6C5CE7', '#00B894', '#E17055', '#FDCB6E', '#74B9FF', '#A29BFE', '#FD79A8', '#00CEC9'];
 
@@ -200,7 +200,6 @@ export default {
       try {
         let birthDate;
         if (item.calendarType === 'lunar') {
-          const { lunarToSolar } = require('../../utils/lunar.js');
           const lunarMonth = item.isLeapMonth ? -item.lunarMonth : item.lunarMonth;
           const info = lunarToSolar(item.lunarYear, lunarMonth, item.lunarDay, item.hour, item.minute);
           birthDate = new Date(info.year, info.month - 1, info.day, item.hour, item.minute, 0);

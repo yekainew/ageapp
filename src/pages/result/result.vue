@@ -11,7 +11,7 @@
         <view class="progress-bar">
           <view class="progress-fill" :style="{ width: progressWidth }"></view>
         </view>
-        <text class="progress-label">本年度已度过 {{ dayOfYearPercent }}%</text>
+        <text class="progress-label">人生进度（按80岁计）已走过 {{ lifePercent }}%</text>
       </view>
     </view>
 
@@ -233,6 +233,18 @@
           <text class="fun-num">{{ funStats.birthWeekday }}</text>
           <text class="fun-label">出生星期</text>
         </view>
+        <view class="fun-item">
+          <text class="fun-num">{{ funStats.zodiacCycles }}</text>
+          <text class="fun-label">轮生肖</text>
+        </view>
+        <view class="fun-item">
+          <text class="fun-num">{{ funStats.lifeRemainDays }}</text>
+          <text class="fun-label">天剩余(80岁)</text>
+        </view>
+        <view class="fun-item">
+          <text class="fun-num">{{ funStats.lifeRemainYears }}</text>
+          <text class="fun-label">年剩余(80岁)</text>
+        </view>
       </view>
       <text class="fun-advice">您已经来到这个世界 {{ result.age.totalDays }} 天，约占人生 80 年旅程的 {{ lifePercent }}%。</text>
     </view>
@@ -315,13 +327,7 @@ export default {
   },
   computed: {
     progressWidth() {
-      return Math.min(100, Math.round((this.result.age.days / 30) * 100)) + '%';
-    },
-    dayOfYearPercent() {
-      const now = new Date();
-      const start = new Date(now.getFullYear(), 0, 0);
-      const diff = now - start;
-      return Math.round(diff / 86400000 * 100 / ((now.getFullYear() % 4 === 0 ? 366 : 365)));
+      return Math.min(100, Math.round((this.result.age.totalDays || 0) / (80 * 365.25) * 100)) + '%';
     },
     constellationColor() {
       return CONSTELLATION_COLORS[this.result.fullInfo.constellation?.name] || '#6C5CE7';
@@ -420,13 +426,22 @@ export default {
         if ((y % 4 === 0 && y % 100 !== 0) || y % 400 === 0) leapCount++;
       }
       const weekNames = ['日', '一', '二', '三', '四', '五', '六'];
+      // 生肖轮回：每 12 年一轮
+      const zodiacCycles = Math.floor((this.result.age.years || 0) / 12);
+      // 一生剩余天数（按 80 岁平均寿命估算）
+      const lifeExpectDays = Math.max(0, Math.round(80 * 365.25 - days));
+      // 一生剩余年数
+      const lifeRemainYears = Math.max(0, Math.round((80 * 365.25 - days) / 365.25));
       return {
         totalWeeks: Math.floor(days / 7),
         totalHours: days * 24,
         totalHeartbeats: heartbeats,
         sleepDays: sleepDays,
         leapCount: leapCount,
-        birthWeekday: weekNames[this.result.fullInfo?.solar?.week ?? 0] || '?'
+        birthWeekday: weekNames[this.result.fullInfo?.solar?.week ?? 0] || '?',
+        zodiacCycles: zodiacCycles,
+        lifeRemainDays: lifeRemainDays,
+        lifeRemainYears: lifeRemainYears
       };
     },
     lifePercent() {
