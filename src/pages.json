@@ -1,0 +1,49 @@
+{
+  "easycom": {
+    "autoscan": true,
+    "custom": {
+      "^u-(.*)": "uview-plus/components/u-$1/u-$1.vue"
+    }
+  },
+  "pages": [
+    {
+      "path": "pages/index/index",
+      "style": {
+        "navigationBarTitleText": "年龄计算器",
+        "navigationBarBackgroundColor": "#6C5CE7",
+        "navigationBarTextStyle": "white",
+        "enablePullDownRefresh": false
+      }
+    },
+    {
+      "path": "pages/result/result",
+      "style": {
+        "navigationBarTitleText": "计算结果",
+        "navigationBarBackgroundColor": "#6C5CE7",
+        "navigationBarTextStyle": "white"
+      }
+    },
+    {
+      "path": "pages/history/history",
+      "style": {
+        "navigationBarTitleText": "历史记录",
+        "navigationBarBackgroundColor": "#6C5CE7",
+        "navigationBarTextStyle": "white"
+      }
+    },
+    {
+      "path": "pages/share/share",
+      "style": {
+        "navigationBarTitleText": "分享结果",
+        "navigationBarBackgroundColor": "#6C5CE7",
+        "navigationBarTextStyle": "white"
+      }
+    }
+  ],
+  "globalStyle": {
+    "navigationBarTextStyle": "white",
+    "navigationBarTitleText": "年龄计算器",
+    "navigationBarBackgroundColor": "#6C5CE7",
+    "backgroundColor": "#F5F6FA"
+  }
+}

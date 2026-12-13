@@ -1,0 +1,27 @@
+{
+  "name": "ageapp",
+  "version": "1.0.0",
+  "description": "年龄计算器 - 支持新历农历互转、星座五行生肖、姓名打分、分享",
+  "scripts": {
+    "dev:h5": "uni",
+    "dev:mp-weixin": "uni -p mp-weixin",
+    "build:h5": "uni build",
+    "build:mp-weixin": "uni build -p mp-weixin"
+  },
+  "dependencies": {
+    "@dcloudio/uni-app": "3.0.0-5030920261208003",
+    "@dcloudio/uni-components": "3.0.0-5030920261208003",
+    "@dcloudio/uni-h5": "3.0.0-5030920261208003",
+    "@dcloudio/uni-mp-weixin": "3.0.0-5030920261208003",
+    "lunar-javascript": "^1.7.9",
+    "uview-plus": "^3.8.138",
+    "vue": "^3.4.21"
+  },
+  "devDependencies": {
+    "@dcloudio/uni-cli-shared": "3.0.0-5030920261208003",
+    "@dcloudio/vite-plugin-uni": "3.0.0-5030920261208003",
+    "rollup": "4.14.3",
+    "sass": "^1.63.2",
+    "vite": "5.2.8"
+  }
+}
