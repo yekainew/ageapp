@@ -322,6 +322,21 @@ export function getFullBirthdayInfo(birthDate, name = '', hour = 12, minute = 0)
       day: lunar.getDayInGanZhi(),
       time: lunar.getTimeInGanZhi()
     },
+    // 节气信息
+    jieQi: {
+      prev: { name: lunar.getPrevJieQi().getName(), date: lunar.getPrevJieQi().getSolar().toYmd() },
+      next: { name: lunar.getNextJieQi().getName(), date: lunar.getNextJieQi().getSolar().toYmd() },
+      current: lunar.getJieQi() || ''
+    },
+    // 当日宜忌
+    yi: lunar.getDayYi(),
+    ji: lunar.getDayJi(),
+    // 冲煞
+    chong: { desc: lunar.getChongDesc(), sha: lunar.getSha() },
+    // 星宿
+    xiu: { name: lunar.getXiu(), luck: lunar.getXiuLuck() },
+    // 彭祖百忌
+    pengzu: lunar.getPengZuGan() + ' ' + lunar.getPengZuZhi(),
     // 原始对象（用于分享等）
     raw: { solar, lunar }
   };

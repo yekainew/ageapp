@@ -32,7 +32,7 @@
         </view>
         <view class="info-item">
           <text class="info-label">星期</text>
-          <text class="info-value">{{ weekNames[result.fullInfo.solar.week - 1] }}</text>
+          <text class="info-value">{{ weekNames[result.fullInfo.solar.week] }}</text>
         </view>
         <view class="info-item">
           <text class="info-label">时辰</text>
@@ -165,6 +165,78 @@
       </view>
     </view>
 
+    <!-- 节气与黄历 -->
+    <view class="card">
+      <view class="card-title">
+        <u-icon name="clock-fill" color="#FDCB6E" size="18"></u-icon>
+        <text class="card-title-text">节气与黄历</text>
+      </view>
+      <view class="jieqi-row">
+        <view class="jieqi-item">
+          <text class="jieqi-label">上一节气</text>
+          <text class="jieqi-value">{{ result.fullInfo.jieQi.prev.name }}（{{ result.fullInfo.jieQi.prev.date }}）</text>
+        </view>
+        <view class="jieqi-item">
+          <text class="jieqi-label">下一节气</text>
+          <text class="jieqi-value">{{ result.fullInfo.jieQi.next.name }}（{{ result.fullInfo.jieQi.next.date }}）</text>
+        </view>
+        <view class="jieqi-item" v-if="result.fullInfo.jieQi.current">
+          <text class="jieqi-label">当日节气</text>
+          <text class="jieqi-value" style="color:#E17055;font-weight:bold;">{{ result.fullInfo.jieQi.current }}</text>
+        </view>
+      </view>
+      <view class="huangli-row" v-if="result.fullInfo.yi && result.fullInfo.yi.length">
+        <view class="huangli-col">
+          <text class="huangli-label" style="color:#00B894">宜</text>
+          <text class="huangli-value">{{ result.fullInfo.yi.slice(0, 6).join('、') }}</text>
+        </view>
+        <view class="huangli-col">
+          <text class="huangli-label" style="color:#E17055">忌</text>
+          <text class="huangli-value">{{ result.fullInfo.ji.slice(0, 6).join('、') }}</text>
+        </view>
+      </view>
+      <view class="chongsha-row" v-if="result.fullInfo.chong">
+        <text class="chongsha-text">冲煞：{{ result.fullInfo.chong.desc }} 煞{{ result.fullInfo.chong.sha }}</text>
+        <text class="chongsha-text" v-if="result.fullInfo.xiu">星宿：{{ result.fullInfo.xiu.name }}（{{ result.fullInfo.xiu.luck }}）</text>
+      </view>
+      <text class="pengzu-text" v-if="result.fullInfo.pengzu">彭祖百忌：{{ result.fullInfo.pengzu }}</text>
+    </view>
+
+    <!-- 年龄趣味数据 -->
+    <view class="card">
+      <view class="card-title">
+        <u-icon name="star" color="#6C5CE7" size="18"></u-icon>
+        <text class="card-title-text">趣味数据</text>
+      </view>
+      <view class="fun-grid">
+        <view class="fun-item">
+          <text class="fun-num">{{ funStats.totalWeeks }}</text>
+          <text class="fun-label">周</text>
+        </view>
+        <view class="fun-item">
+          <text class="fun-num">{{ funStats.totalHours }}</text>
+          <text class="fun-label">小时</text>
+        </view>
+        <view class="fun-item">
+          <text class="fun-num">{{ funStats.totalHeartbeats }}</text>
+          <text class="fun-label">万次心跳</text>
+        </view>
+        <view class="fun-item">
+          <text class="fun-num">{{ funStats.sleepDays }}</text>
+          <text class="fun-label">天睡眠</text>
+        </view>
+        <view class="fun-item">
+          <text class="fun-num">{{ funStats.leapCount }}</text>
+          <text class="fun-label">个闰年</text>
+        </view>
+        <view class="fun-item">
+          <text class="fun-num">{{ funStats.birthWeekday }}</text>
+          <text class="fun-label">出生星期</text>
+        </view>
+      </view>
+      <text class="fun-advice">您已经来到这个世界 {{ result.age.totalDays }} 天，约占人生 80 年旅程的 {{ lifePercent }}%。</text>
+    </view>
+
     <!-- 年龄里程碑 -->
     <view class="card">
       <view class="card-title">
@@ -286,8 +358,9 @@ export default {
     },
     wuxingAdvice() {
       const counts = this.wuxingCount;
-      const missing = Object.entries(counts).filter(([, c]) => c === 0).map(([n]) => n);
-      const strongest = Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0];
+      const missing = counts.filter(item => item.count === 0).map(item => item.name);
+      const sorted = [...counts].sort((a, b) => b.count - a.count);
+      const strongest = sorted[0].name;
       if (missing.length) return `八字五行缺${missing.join('、')}，最旺为${strongest}。`;
       return `八字五行齐全，${strongest}最旺。`;
     },
@@ -333,6 +406,32 @@ export default {
           passed: target <= now
         };
       });
+    },
+    funStats() {
+      const days = this.result.age.totalDays || 0;
+      // 心跳按平均 75 次/分钟计算
+      const heartbeats = Math.round(days * 24 * 60 * 75 / 10000);
+      // 睡眠按每天 8 小时计算
+      const sleepDays = Math.round(days * 8 / 24);
+      // 闰年计数
+      const birthYear = this.result.fullInfo?.solar?.year || new Date().getFullYear() - (this.result.age.years || 0);
+      let leapCount = 0;
+      for (let y = birthYear; y <= new Date().getFullYear(); y++) {
+        if ((y % 4 === 0 && y % 100 !== 0) || y % 400 === 0) leapCount++;
+      }
+      const weekNames = ['日', '一', '二', '三', '四', '五', '六'];
+      return {
+        totalWeeks: Math.floor(days / 7),
+        totalHours: days * 24,
+        totalHeartbeats: heartbeats,
+        sleepDays: sleepDays,
+        leapCount: leapCount,
+        birthWeekday: weekNames[this.result.fullInfo?.solar?.week ?? 0] || '?'
+      };
+    },
+    lifePercent() {
+      const days = this.result.age.totalDays || 0;
+      return (days / (80 * 365.25) * 100).toFixed(1);
     }
   },
   onLoad(options) {
@@ -692,6 +791,105 @@ export default {
 .more-value {
   font-size: 26rpx;
   color: #2D3436;
+}
+
+/* 节气与黄历 */
+.jieqi-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+  margin-bottom: 20rpx;
+}
+.jieqi-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+  padding: 14rpx 20rpx;
+  background: #F8F9FD;
+  border-radius: 14rpx;
+}
+.jieqi-label {
+  font-size: 20rpx;
+  color: #B2BEC3;
+}
+.jieqi-value {
+  font-size: 24rpx;
+  color: #2D3436;
+}
+.huangli-row {
+  display: flex;
+  gap: 16rpx;
+  margin-bottom: 16rpx;
+}
+.huangli-col {
+  flex: 1;
+  padding: 14rpx 18rpx;
+  background: #F8F9FD;
+  border-radius: 14rpx;
+}
+.huangli-label {
+  display: block;
+  font-size: 22rpx;
+  font-weight: bold;
+  margin-bottom: 8rpx;
+}
+.huangli-value {
+  font-size: 22rpx;
+  color: #2D3436;
+  line-height: 1.6;
+}
+.chongsha-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+  margin-bottom: 12rpx;
+}
+.chongsha-text {
+  padding: 8rpx 16rpx;
+  background: rgba(225, 112, 85, 0.08);
+  border-radius: 12rpx;
+  font-size: 22rpx;
+  color: #636E72;
+}
+.pengzu-text {
+  display: block;
+  font-size: 22rpx;
+  color: #B2BEC3;
+  line-height: 1.5;
+}
+
+/* 趣味数据 */
+.fun-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+  margin-bottom: 20rpx;
+}
+.fun-item {
+  width: calc(33.33% - 11rpx);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6rpx;
+  padding: 18rpx 0;
+  background: linear-gradient(135deg, rgba(108, 92, 231, 0.06) 0%, rgba(162, 155, 254, 0.1) 100%);
+  border-radius: 16rpx;
+}
+.fun-num {
+  font-size: 30rpx;
+  font-weight: bold;
+  color: #6C5CE7;
+}
+.fun-label {
+  font-size: 20rpx;
+  color: #636E72;
+}
+.fun-advice {
+  display: block;
+  font-size: 22rpx;
+  color: #636E72;
+  line-height: 1.6;
+  text-align: center;
 }
 
 /* 里程碑 */

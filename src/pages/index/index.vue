@@ -191,6 +191,7 @@
 
 <script>
 import { getFullBirthdayInfo, calcExactAge } from '../../utils/age.js';
+import { Solar, Lunar } from 'lunar-javascript';
 import { solarToLunar, lunarToSolar, getShiChen } from '../../utils/lunar.js';
 import { getHistory, addHistory } from '../../utils/history.js';
 
@@ -218,7 +219,6 @@ export default {
       // 农历范围
       lunarYearRange: this.buildYearRange(1900, now.getFullYear()),
       lunarMonthRange: Array.from({ length: 12 }, (_, i) => LUNAR_MONTH_NAMES[i + 1]),
-      lunarDayRange: Array.from({ length: 30 }, (_, i) => LUNAR_DAY_NAMES[i]),
       hourRange: Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0')),
       minuteRange: Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0')),
       // 同步显示
@@ -253,6 +253,38 @@ export default {
     },
     lunarDayIndex() {
       return this.form.lunarDay - 1;
+    },
+    lunarMaxDay() {
+      // 动态获取当前选中农历月的实际天数（29或30天）
+      // 通过阳历反推：从农历月初开始，逐日检查直到月份变化
+      try {
+        const m = this.form.isLeapMonth ? -this.form.lunarMonth : this.form.lunarMonth;
+        const l1 = Lunar.fromYmd(this.form.lunarYear, m, 1);
+        const solar1 = l1.getSolar();
+        let d = new Date(solar1.getYear(), solar1.getMonth() - 1, solar1.getDay());
+        for (let i = 0; i < 35; i++) {
+          const check = Solar.fromDate(d).getLunar();
+          if (check.getMonth() !== m || check.getYear() !== this.form.lunarYear) {
+            return i; // 前一天是月底
+          }
+          d.setDate(d.getDate() + 1);
+        }
+        return 30;
+      } catch (e) {
+        return 30;
+      }
+    },
+    lunarDayRange() {
+      return LUNAR_DAY_NAMES.slice(0, this.lunarMaxDay);
+    }
+  },
+  watch: {
+    lunarMaxDay(newMax) {
+      // 切换农历月/闰月时，若当前日超出该月天数则自动修正
+      if (this.form.lunarDay > newMax) {
+        this.form.lunarDay = newMax;
+        this.updateSync();
+      }
     }
   },
   onLoad() {
