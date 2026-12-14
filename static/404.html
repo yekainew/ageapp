@@ -1,0 +1,20 @@
+/**
+ * 404 回退页面（部分静态托管不支持 SPA 重写时使用）
+ * uni-app H5 默认 hash 路由，通常无需此文件；
+ * 若使用 history 路由且托管平台不支持重写，可放置此文件到产物根目录
+ */
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>年龄计算器</title>
+  <script>
+    // 重定向到首页（hash 路由自动回到计算页）
+    window.location.replace('/index.html' + window.location.hash);
+  </script>
+</head>
+<body>
+  <p>正在跳转… <a href="/index.html">点此进入年龄计算器</a></p>
+</body>
+</html>
