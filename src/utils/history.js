@@ -119,3 +119,93 @@ export function formatTime(hour, minute) {
   const m = String(minute || 0).padStart(2, '0');
   return `${h}:${m}`;
 }
+
+/**
+ * 导出历史记录为 JSON 字符串
+ * @returns {string} JSON 字符串
+ */
+export function exportHistory() {
+  const history = getHistory();
+  return JSON.stringify({
+    version: 1,
+    exportedAt: Date.now(),
+    count: history.length,
+    records: history
+  }, null, 2);
+}
+
+/**
+ * 从 JSON 字符串导入历史记录（合并去重，保留最近 10 条）
+ * @param {string} jsonStr JSON 字符串
+ * @returns {{success: boolean, added: number, message: string}}
+ */
+export function importHistory(jsonStr) {
+  try {
+    const data = JSON.parse(jsonStr);
+    if (!data || !Array.isArray(data.records)) {
+      return { success: false, added: 0, message: '格式错误：缺少 records 数组' };
+    }
+    const valid = data.records.filter(r => r && r.birthDate);
+    if (valid.length === 0) {
+      return { success: false, added: 0, message: '没有有效记录' };
+    }
+    let history = getHistory();
+    // 去重键：姓名+生日+时辰+历法
+    const key = (r) => `${r.name || ''}|${r.birthDate || ''}|${r.hour || 0}|${r.minute || 0}|${r.calendarType || 'solar'}`;
+    const existingKeys = new Set(history.map(key));
+    let added = 0;
+    // 导入的记录插入到前面（新导入优先）
+    const toAdd = [];
+    valid.forEach(r => {
+      const k = key(r);
+      if (!existingKeys.has(k)) {
+        existingKeys.add(k);
+        toAdd.unshift({ ...r, id: Date.now() + '_' + Math.random().toString(36).slice(2, 8), importedAt: Date.now() });
+        added++;
+      }
+    });
+    history = [...toAdd, ...history].slice(0, MAX_HISTORY);
+    try {
+      uni.setStorageSync(HISTORY_KEY, history);
+    } catch (e) {
+      return { success: false, added: 0, message: '保存失败' };
+    }
+    return { success: true, added, message: `成功导入 ${added} 条记录` };
+  } catch (e) {
+    return { success: false, added: 0, message: '解析失败：' + (e.message || '未知错误') };
+  }
+}
+
+/**
+ * 触发文件下载（H5 端导出 JSON 文件）
+ * @param {string} content 文件内容
+ * @param {string} filename 文件名
+ */
+export function downloadJson(content, filename) {
+  // #ifdef H5
+  try {
+    const blob = new Blob([content], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename || 'ageapp-history.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    return true;
+  } catch (e) {
+    return false;
+  }
+  // #endif
+  // #ifndef H5
+  // 小程序端：复制到剪贴板供用户保存
+  return new Promise((resolve) => {
+    uni.setClipboardData({
+      data: content,
+      success: () => resolve(true),
+      fail: () => resolve(false)
+    });
+  });
+  // #endif
+}

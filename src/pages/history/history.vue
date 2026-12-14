@@ -12,6 +12,16 @@
         <text class="stat-label">已保存</text>
       </view>
       <view class="stat-divider"></view>
+      <view class="stat-item" @tap="exportData">
+        <u-icon name="download" color="#00B894" size="20"></u-icon>
+        <text class="stat-label" style="color:#00B894">导出</text>
+      </view>
+      <view class="stat-divider"></view>
+      <view class="stat-item" @tap="importData">
+        <u-icon name="upload" color="#6C5CE7" size="20"></u-icon>
+        <text class="stat-label" style="color:#6C5CE7">导入</text>
+      </view>
+      <view class="stat-divider"></view>
       <view class="stat-item" @tap="clearAll">
         <u-icon name="trash" color="#E17055" size="20"></u-icon>
         <text class="stat-label" style="color:#E17055">清空</text>
@@ -151,7 +161,7 @@
 </template>
 
 <script>
-import { getHistory, updateHistory, deleteHistory, clearHistory, formatTime } from '../../utils/history.js';
+import { getHistory, updateHistory, deleteHistory, clearHistory, formatTime, formatDate, exportHistory, importHistory, downloadJson } from '../../utils/history.js';
 import { getFullBirthdayInfo, calcExactAge } from '../../utils/age.js';
 import { solarToLunar, lunarToSolar } from '../../utils/lunar.js';
 
@@ -296,6 +306,74 @@ export default {
     cancelDelete() {
       this.showDeleteConfirm = false;
       this.deleteTarget = null;
+    },
+    exportData() {
+      if (this.history.length === 0) {
+        uni.showToast({ title: '暂无记录可导出', icon: 'none' });
+        return;
+      }
+      const json = exportHistory();
+      const filename = `ageapp-history-${formatDate(new Date())}.json`;
+      // #ifdef H5
+      const ok = downloadJson(json, filename);
+      if (ok) {
+        uni.showToast({ title: '已导出 JSON 文件', icon: 'success' });
+      } else {
+        uni.showModal({ title: '导出失败', content: '请手动复制下方内容保存', showCancel: false });
+      }
+      // #endif
+      // #ifndef H5
+      // 小程序端：复制到剪贴板
+      uni.setClipboardData({
+        data: json,
+        success: () => uni.showToast({ title: '已复制到剪贴板，请保存', icon: 'none', duration: 2000 }),
+        fail: () => uni.showToast({ title: '导出失败', icon: 'none' })
+      });
+      // #endif
+    },
+    importData() {
+      // #ifdef H5
+      // H5 端：通过文件选择器导入
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = '.json,application/json';
+      input.onchange = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const result = importHistory(reader.result);
+          if (result.success) {
+            this.loadHistory();
+            uni.showToast({ title: result.message, icon: 'success' });
+          } else {
+            uni.showToast({ title: result.message, icon: 'none' });
+          }
+        };
+        reader.onerror = () => uni.showToast({ title: '文件读取失败', icon: 'none' });
+        reader.readAsText(file);
+      };
+      input.click();
+      // #endif
+      // #ifndef H5
+      // 小程序端：粘贴 JSON 导入
+      uni.showModal({
+        title: '导入记录',
+        editable: true,
+        placeholderText: '请粘贴之前导出的 JSON 内容',
+        success: (res) => {
+          if (res.confirm && res.content) {
+            const result = importHistory(res.content);
+            if (result.success) {
+              this.loadHistory();
+              uni.showToast({ title: result.message, icon: 'success' });
+            } else {
+              uni.showToast({ title: result.message, icon: 'none' });
+            }
+          }
+        }
+      });
+      // #endif
     },
     clearAll() {
       if (this.history.length === 0) {

@@ -1,7 +1,7 @@
 {
-    "name" : "",
+    "name" : "年龄计算器",
     "appid" : "",
-    "description" : "",
+    "description" : "年龄计算器 - 支持新历农历互转、星座五行生肖、姓名打分、分享",
     "versionName" : "1.0.0",
     "versionCode" : "100",
     "transformPx" : false,
@@ -67,6 +67,15 @@
     },
     "uniStatistics": {  
         "enable": false
+    },
+    "h5" : {
+        "title" : "年龄计算器",
+        "mp-alipay" : {
+            "usingComponents" : true
+        },
+        "icons" : {
+            "favicon" : "static/favicon-32.png"
+        }
     },
     "vueVersion" : "3"
 }

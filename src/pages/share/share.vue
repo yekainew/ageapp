@@ -126,6 +126,7 @@
 
 <script>
 import { generateShareImage, generateShareLink, copyToClipboard } from '../../utils/share.js';
+import { getFunFacts } from '../../utils/funfacts.js';
 
 export default {
   data() {
@@ -171,13 +172,20 @@ export default {
         lunarDay: form.lunarDay
       });
 
+      // 趣味数据摘要（取最有亮点的 3 项）
+      const facts = getFunFacts(age.totalDays || 0, age.years || 0);
+      const highlight = facts.filter(f => ['喝掉的水', '心跳次数', '行走距离', '绕太阳公转', '看过的星空'].includes(f.label)).slice(0, 3);
+      const factsText = highlight.map(f => `${f.label}${f.value}${f.unit.split('（')[0]}`).join('、');
+
       // 文字
-      this.shareText = `【年龄计算器】\n${name}的年龄：${age.years}岁${age.months}个月${age.days}天\n` +
-        `星座：${fullInfo.constellation.name} | 生肖：${fullInfo.zodiac.name}\n` +
+      this.shareText = `【年龄计算器】\n${name}的年龄：${age.years}岁${age.months}个月${age.days}天（共${age.totalDays}天）\n` +
+        `星座：${fullInfo.constellation.name} | 生肖：${fullInfo.zodiac.name}（${fullInfo.zodiac.element}）\n` +
         `农历：${fullInfo.lunar.yearInChinese}年${fullInfo.lunar.monthInChinese}${fullInfo.lunar.dayInChinese}\n` +
         `新历：${fullInfo.solar.year}年${fullInfo.solar.month}月${fullInfo.solar.day}日\n` +
         `八字：${fullInfo.baZi.year} ${fullInfo.baZi.month} ${fullInfo.baZi.day} ${fullInfo.baZi.time}\n` +
         (form.name && fullInfo.nameScore.score > 0 ? `姓名打分：${fullInfo.nameScore.score}分\n` : '') +
+        (factsText ? `人生足迹：${factsText}\n` : '') +
+        `查看详情：${this.shareLink}\n` +
         `—— 来自年龄计算器`;
     },
     buildMiniPath() {
