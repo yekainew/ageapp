@@ -249,6 +249,28 @@
       <text class="fun-advice">您已经来到这个世界 {{ result.age.totalDays }} 天，约占人生 80 年旅程的 {{ lifePercent }}%。</text>
     </view>
 
+    <!-- 生日倒计时 -->
+    <view class="card">
+      <view class="card-title">
+        <u-icon name="gift" color="#E17055" size="18"></u-icon>
+        <text class="card-title-text">生日倒计时</text>
+      </view>
+      <view class="birthday-row">
+        <view class="birthday-item">
+          <text class="birthday-label">下次新历生日</text>
+          <text class="birthday-value">{{ birthday.solarNext }}</text>
+          <text class="birthday-count" :style="{ color: birthday.isToday ? '#E17055' : '#6C5CE7' }">{{ solarCountdownText }}</text>
+          <text class="birthday-age">届时 {{ birthday.ageOnNextBirthday }} 岁</text>
+        </view>
+        <view class="birthday-item" v-if="birthday.lunarNext">
+          <text class="birthday-label">下次农历生日</text>
+          <text class="birthday-value">{{ birthday.lunarNext }}</text>
+          <text class="birthday-count" :style="{ color: '#00B894' }">{{ lunarCountdownText }}</text>
+        </view>
+      </view>
+      <text class="birthday-tip" v-if="birthday.isToday">🎂 今天是您的生日，祝您生日快乐！</text>
+    </view>
+
     <!-- 年龄里程碑 -->
     <view class="card">
       <view class="card-title">
@@ -282,6 +304,7 @@
 
 <script>
 import { generateShareLink, copyToClipboard } from '../../utils/share.js';
+import { getNextBirthday, countdownText } from '../../utils/birthday.js';
 
 const WEEK_NAMES = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
 
@@ -447,6 +470,22 @@ export default {
     lifePercent() {
       const days = this.result.age.totalDays || 0;
       return (days / (80 * 365.25) * 100).toFixed(1);
+    },
+    birthday() {
+      const s = this.result.fullInfo?.solar;
+      const l = this.result.fullInfo?.lunar;
+      if (!s) return { solarNext: '', solarDays: 0, lunarNext: null, lunarDays: null, isToday: false, ageOnNextBirthday: 0 };
+      return getNextBirthday(s.year, s.month, s.day, {
+        lunarMonth: l ? Math.abs(l.month) : null,
+        lunarDay: l ? l.day : null,
+        isLeapMonth: l ? l.month < 0 : false
+      });
+    },
+    solarCountdownText() {
+      return countdownText(this.birthday.solarDays);
+    },
+    lunarCountdownText() {
+      return countdownText(this.birthday.lunarDays);
     }
   },
   onLoad(options) {
@@ -564,9 +603,10 @@ export default {
 .card {
   margin: 24rpx 30rpx 0;
   padding: 28rpx;
-  background: #FFFFFF;
+  background: var(--app-card, #FFFFFF);
   border-radius: 24rpx;
   box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.05);
+  transition: background-color 0.3s ease;
 }
 .card-title {
   display: flex;
@@ -577,7 +617,7 @@ export default {
 .card-title-text {
   font-size: 30rpx;
   font-weight: bold;
-  color: #2D3436;
+  color: var(--app-text, #2D3436);
 }
 
 /* 信息网格 */
@@ -593,12 +633,12 @@ export default {
 }
 .info-label {
   font-size: 22rpx;
-  color: #B2BEC3;
+  color: var(--app-text-light, #B2BEC3);
   margin-bottom: 8rpx;
 }
 .info-value {
   font-size: 26rpx;
-  color: #2D3436;
+  color: var(--app-text, #2D3436);
   font-weight: 500;
 }
 
@@ -631,7 +671,7 @@ export default {
 }
 .detail-line {
   font-size: 24rpx;
-  color: #636E72;
+  color: var(--app-text-grey, #636E72);
   line-height: 1.5;
 }
 
@@ -647,13 +687,13 @@ export default {
   align-items: center;
   gap: 6rpx;
   padding: 16rpx 20rpx;
-  background: #F8F9FD;
+  background: var(--app-input-bg, #F8F9FD);
   border-radius: 16rpx;
   min-width: 100rpx;
 }
 .bazhi-label {
   font-size: 20rpx;
-  color: #B2BEC3;
+  color: var(--app-text-light, #B2BEC3);
 }
 .bazhi-gan {
   font-size: 36rpx;
@@ -665,7 +705,7 @@ export default {
 }
 .bazhi-wx {
   font-size: 20rpx;
-  color: #636E72;
+  color: var(--app-text-grey, #636E72);
 }
 .nayin-row {
   display: flex;
@@ -674,12 +714,12 @@ export default {
 }
 .nayin-label {
   font-size: 24rpx;
-  color: #636E72;
+  color: var(--app-text-grey, #636E72);
 }
 .nayin-value {
   margin-left: 12rpx;
   font-size: 24rpx;
-  color: #2D3436;
+  color: var(--app-text, #2D3436);
   font-weight: 500;
 }
 .wuxing-summary {
@@ -693,7 +733,7 @@ export default {
 }
 .wuxing-tag-text {
   font-size: 22rpx;
-  color: #2D3436;
+  color: var(--app-text, #2D3436);
 }
 .wuxing-advice {
   font-size: 22rpx;
@@ -749,7 +789,7 @@ export default {
 }
 .score-unit {
   font-size: 20rpx;
-  color: #636E72;
+  color: var(--app-text-grey, #636E72);
 }
 .score-detail {
   flex: 1;
@@ -771,17 +811,17 @@ export default {
   align-items: center;
   gap: 8rpx;
   padding: 8rpx 16rpx;
-  background: #F8F9FD;
+  background: var(--app-input-bg, #F8F9FD);
   border-radius: 12rpx;
 }
 .wuge-label {
   font-size: 20rpx;
-  color: #B2BEC3;
+  color: var(--app-text-light, #B2BEC3);
 }
 .wuge-num {
   font-size: 24rpx;
   font-weight: bold;
-  color: #2D3436;
+  color: var(--app-text, #2D3436);
 }
 .wuge-wx {
   font-size: 20rpx;
@@ -800,12 +840,12 @@ export default {
 }
 .more-label {
   font-size: 22rpx;
-  color: #B2BEC3;
+  color: var(--app-text-light, #B2BEC3);
   margin-bottom: 6rpx;
 }
 .more-value {
   font-size: 26rpx;
-  color: #2D3436;
+  color: var(--app-text, #2D3436);
 }
 
 /* 节气与黄历 */
@@ -820,16 +860,16 @@ export default {
   flex-direction: column;
   gap: 6rpx;
   padding: 14rpx 20rpx;
-  background: #F8F9FD;
+  background: var(--app-input-bg, #F8F9FD);
   border-radius: 14rpx;
 }
 .jieqi-label {
   font-size: 20rpx;
-  color: #B2BEC3;
+  color: var(--app-text-light, #B2BEC3);
 }
 .jieqi-value {
   font-size: 24rpx;
-  color: #2D3436;
+  color: var(--app-text, #2D3436);
 }
 .huangli-row {
   display: flex;
@@ -839,7 +879,7 @@ export default {
 .huangli-col {
   flex: 1;
   padding: 14rpx 18rpx;
-  background: #F8F9FD;
+  background: var(--app-input-bg, #F8F9FD);
   border-radius: 14rpx;
 }
 .huangli-label {
@@ -850,7 +890,7 @@ export default {
 }
 .huangli-value {
   font-size: 22rpx;
-  color: #2D3436;
+  color: var(--app-text, #2D3436);
   line-height: 1.6;
 }
 .chongsha-row {
@@ -864,12 +904,12 @@ export default {
   background: rgba(225, 112, 85, 0.08);
   border-radius: 12rpx;
   font-size: 22rpx;
-  color: #636E72;
+  color: var(--app-text-grey, #636E72);
 }
 .pengzu-text {
   display: block;
   font-size: 22rpx;
-  color: #B2BEC3;
+  color: var(--app-text-light, #B2BEC3);
   line-height: 1.5;
 }
 
@@ -897,14 +937,54 @@ export default {
 }
 .fun-label {
   font-size: 20rpx;
-  color: #636E72;
+  color: var(--app-text-grey, #636E72);
 }
 .fun-advice {
   display: block;
   font-size: 22rpx;
-  color: #636E72;
+  color: var(--app-text-grey, #636E72);
   line-height: 1.6;
   text-align: center;
+}
+
+/* 生日倒计时 */
+.birthday-row {
+  display: flex;
+  gap: 16rpx;
+}
+.birthday-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+  padding: 20rpx;
+  background: linear-gradient(135deg, rgba(225, 112, 85, 0.06) 0%, rgba(253, 203, 110, 0.1) 100%);
+  border-radius: 16rpx;
+}
+.birthday-label {
+  font-size: 22rpx;
+  color: var(--app-text-light, #B2BEC3);
+}
+.birthday-value {
+  font-size: 26rpx;
+  font-weight: bold;
+  color: var(--app-text, #2D3436);
+}
+.birthday-count {
+  font-size: 24rpx;
+  font-weight: bold;
+}
+.birthday-age {
+  font-size: 20rpx;
+  color: var(--app-text-grey, #636E72);
+}
+.birthday-tip {
+  display: block;
+  margin-top: 16rpx;
+  text-align: center;
+  font-size: 24rpx;
+  color: #E17055;
+  font-weight: bold;
 }
 
 /* 里程碑 */
@@ -931,16 +1011,16 @@ export default {
 }
 .milestone-name {
   font-size: 24rpx;
-  color: #2D3436;
+  color: var(--app-text, #2D3436);
   font-weight: 500;
 }
 .milestone-date {
   font-size: 20rpx;
-  color: #B2BEC3;
+  color: var(--app-text-light, #B2BEC3);
 }
 .milestone-status {
   font-size: 20rpx;
-  color: #B2BEC3;
+  color: var(--app-text-light, #B2BEC3);
 }
 .milestone-item.passed .milestone-status {
   color: #00B894;
@@ -958,6 +1038,6 @@ export default {
 }
 .footer-text {
   font-size: 22rpx;
-  color: #B2BEC3;
+  color: var(--app-text-light, #B2BEC3);
 }
 </style>

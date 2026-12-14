@@ -28,7 +28,7 @@ async function generateH5Image(data) {
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
   const width = 600;
-  const height = 800;
+  const height = data.qrcode ? 920 : 800;
   canvas.width = width;
   canvas.height = height;
 
@@ -81,11 +81,40 @@ async function generateH5Image(data) {
     ctx.font = '16px sans-serif';
   });
 
-  // 底部
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#B2BEC3';
-  ctx.font = '14px sans-serif';
-  ctx.fillText('—— 来自 年龄计算器 ——', width / 2, height - 50);
+  // 二维码（可选）
+  if (data.qrcode) {
+    try {
+      const QRCode = (await import('qrcode')).default;
+      const qrDataUrl = await QRCode.toDataURL(data.qrcode, {
+        width: 120,
+        margin: 1,
+        color: { dark: '#2D3436', light: '#FFFFFF' }
+      });
+      // 绘制二维码图片
+      await new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          ctx.drawImage(img, width / 2 - 60, height - 190, 120, 120);
+          resolve();
+        };
+        img.onerror = () => resolve();
+        img.src = qrDataUrl;
+      });
+      // 二维码下方提示文字
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#B2BEC3';
+      ctx.font = '14px sans-serif';
+      ctx.fillText('扫码查看我的年龄结果', width / 2, height - 55);
+    } catch (e) {
+      console.error('二维码生成失败', e);
+    }
+  } else {
+    // 底部
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#B2BEC3';
+    ctx.font = '14px sans-serif';
+    ctx.fillText('—— 来自 年龄计算器 ——', width / 2, height - 50);
+  }
 
   return canvas.toDataURL('image/png');
 }
@@ -149,6 +178,19 @@ async function generateMiniProgramImage(data) {
         ctx.fillText(String(item.value || ''), 110, rowY);
         ctx.font = '12px sans-serif';
       });
+
+      // 二维码提示（小程序端建议长按复制链接分享）
+      if (data.qrcode) {
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#B2BEC3';
+        ctx.font = '11px sans-serif';
+        ctx.fillText('扫码或复制链接查看', width / 2, height - 30);
+      } else {
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#B2BEC3';
+        ctx.font = '11px sans-serif';
+        ctx.fillText('—— 来自 年龄计算器 ——', width / 2, height - 30);
+      }
 
       // 导出
       setTimeout(() => {

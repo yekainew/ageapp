@@ -371,12 +371,12 @@ export default {
 }
 .empty-text {
   font-size: 30rpx;
-  color: #636E72;
+  color: var(--app-text-grey, #636E72);
   margin-bottom: 12rpx;
 }
 .empty-hint {
   font-size: 24rpx;
-  color: #B2BEC3;
+  color: var(--app-text-light, #B2BEC3);
 }
 
 /* 历史列表 */
@@ -389,7 +389,7 @@ export default {
   gap: 20rpx;
   margin-bottom: 20rpx;
   padding: 24rpx;
-  background: #FFFFFF;
+  background: var(--app-card, #FFFFFF);
   border-radius: 20rpx;
   box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.04);
 }
@@ -422,7 +422,7 @@ export default {
 .item-name {
   font-size: 28rpx;
   font-weight: bold;
-  color: #2D3436;
+  color: var(--app-text, #2D3436);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -442,7 +442,7 @@ export default {
 }
 .item-birth {
   font-size: 22rpx;
-  color: #B2BEC3;
+  color: var(--app-text-light, #B2BEC3);
 }
 .item-result {
   display: flex;
@@ -456,7 +456,7 @@ export default {
 }
 .result-extra {
   font-size: 20rpx;
-  color: #B2BEC3;
+  color: var(--app-text-light, #B2BEC3);
 }
 .item-actions {
   display: flex;
@@ -480,7 +480,7 @@ export default {
 .edit-title {
   font-size: 32rpx;
   font-weight: bold;
-  color: #2D3436;
+  color: var(--app-text, #2D3436);
 }
 .edit-close {
   padding: 8rpx;
@@ -494,7 +494,7 @@ export default {
 .edit-label {
   display: block;
   font-size: 24rpx;
-  color: #636E72;
+  color: var(--app-text-grey, #636E72);
   margin-bottom: 12rpx;
 }
 .picker-display {
@@ -502,13 +502,13 @@ export default {
   align-items: center;
   justify-content: space-between;
   padding: 18rpx 24rpx;
-  background: #F8F9FD;
+  background: var(--app-input-bg, #F8F9FD);
   border-radius: 14rpx;
   border: 2rpx solid #E8ECF4;
 }
 .picker-text {
   font-size: 26rpx;
-  color: #2D3436;
+  color: var(--app-text, #2D3436);
 }
 .edit-time-row {
   display: flex;
@@ -520,7 +520,7 @@ export default {
   align-items: baseline;
   justify-content: center;
   padding: 18rpx 28rpx;
-  background: #F8F9FD;
+  background: var(--app-input-bg, #F8F9FD);
   border-radius: 14rpx;
   border: 2rpx solid #E8ECF4;
   min-width: 100rpx;
@@ -528,12 +528,12 @@ export default {
 .time-text {
   font-size: 32rpx;
   font-weight: bold;
-  color: #2D3436;
+  color: var(--app-text, #2D3436);
 }
 .time-unit {
   margin-left: 6rpx;
   font-size: 22rpx;
-  color: #636E72;
+  color: var(--app-text-grey, #636E72);
 }
 .time-sep {
   font-size: 32rpx;

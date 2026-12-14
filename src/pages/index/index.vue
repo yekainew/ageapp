@@ -176,6 +176,10 @@
         <text class="quick-text">历史记录</text>
         <view class="badge" v-if="historyCount > 0">{{ historyCount }}</view>
       </view>
+      <view class="quick-item" @tap="toggleTheme">
+        <u-icon :name="isDark ? 'moon' : 'sun-fill'" :color="isDark ? '#FDCB6E' : '#6C5CE7'" size="22"></u-icon>
+        <text class="quick-text">{{ isDark ? '深色模式' : '浅色模式' }}</text>
+      </view>
       <view class="quick-item" @tap="clearAll">
         <u-icon name="trash" color="#E17055" size="22"></u-icon>
         <text class="quick-text">清空数据</text>
@@ -194,6 +198,7 @@ import { getFullBirthdayInfo, calcExactAge } from '../../utils/age.js';
 import { Solar, Lunar } from 'lunar-javascript';
 import { solarToLunar, lunarToSolar, getShiChen } from '../../utils/lunar.js';
 import { getHistory, addHistory, clearHistory } from '../../utils/history.js';
+import { getThemeMode, setThemeMode, applyTheme, isDarkMode } from '../../utils/theme.js';
 
 const LUNAR_MONTH_NAMES = ['', '正月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '冬月', '腊月'];
 const LUNAR_DAY_NAMES = ['初一', '初二', '初三', '初四', '初五', '初六', '初七', '初八', '初九', '初十',
@@ -227,7 +232,10 @@ export default {
       // 状态
       calculating: false,
       historyCount: 0,
-      shichenInfo: null
+      shichenInfo: null,
+      // 主题
+      isDark: false,
+      themeMode: 'auto'
     };
   },
   computed: {
@@ -291,10 +299,23 @@ export default {
     this.historyCount = getHistory().length;
     this.updateSync();
     this.updateShichen();
+    // 初始化主题
+    this.themeMode = getThemeMode();
+    this.isDark = isDarkMode(this.themeMode);
     // 检查 URL 参数（分享链接进入）
     this.checkShareParams();
   },
   methods: {
+    toggleTheme() {
+      // 循环切换：auto -> light -> dark -> auto
+      const cycle = { auto: 'light', light: 'dark', dark: 'auto' };
+      this.themeMode = cycle[this.themeMode] || 'auto';
+      setThemeMode(this.themeMode);
+      const result = applyTheme(this.themeMode);
+      this.isDark = result.dark;
+      const labelMap = { auto: '跟随系统', light: '浅色模式', dark: '深色模式' };
+      uni.showToast({ title: labelMap[this.themeMode], icon: 'none' });
+    },
     formatDateForPicker(date) {
       const y = date.getFullYear();
       const m = String(date.getMonth() + 1).padStart(2, '0');
@@ -524,9 +545,10 @@ export default {
 .card {
   margin: -60rpx 30rpx 0;
   padding: 30rpx;
-  background: #FFFFFF;
+  background: var(--app-card, #FFFFFF);
   border-radius: 24rpx;
   box-shadow: 0 8rpx 30rpx rgba(108, 92, 231, 0.12);
+  transition: background-color 0.3s ease;
 }
 
 /* 表单 */
@@ -542,17 +564,17 @@ export default {
 .label {
   font-size: 28rpx;
   font-weight: bold;
-  color: #2D3436;
+  color: var(--app-text, #2D3436);
 }
 .label-hint {
   font-size: 22rpx;
-  color: #B2BEC3;
+  color: var(--app-text-light, #B2BEC3);
 }
 
 /* Tab 切换 */
 .tab-switch {
   display: flex;
-  background: #F5F6FA;
+  background: var(--app-bg, #F5F6FA);
   border-radius: 16rpx;
   padding: 4rpx;
 }
@@ -560,7 +582,7 @@ export default {
   padding: 10rpx 28rpx;
   border-radius: 12rpx;
   font-size: 24rpx;
-  color: #636E72;
+  color: var(--app-text-grey, #636E72);
   transition: all 0.2s;
 }
 .tab-item.active {
@@ -576,13 +598,13 @@ export default {
     align-items: center;
     justify-content: space-between;
     padding: 20rpx 24rpx;
-    background: #F8F9FD;
+    background: var(--app-input-bg, #F8F9FD);
     border-radius: 16rpx;
-    border: 2rpx solid #E8ECF4;
+    border: 2rpx solid var(--app-border, #E8ECF4);
   }
   .picker-text {
     font-size: 28rpx;
-    color: #2D3436;
+    color: var(--app-text, #2D3436);
   }
 }
 
@@ -598,13 +620,13 @@ export default {
       justify-content: center;
       gap: 8rpx;
       padding: 20rpx 12rpx;
-      background: #F8F9FD;
+      background: var(--app-input-bg, #F8F9FD);
       border-radius: 16rpx;
-      border: 2rpx solid #E8ECF4;
+      border: 2rpx solid var(--app-border, #E8ECF4);
     }
     .picker-text {
       font-size: 24rpx;
-      color: #2D3436;
+      color: var(--app-text, #2D3436);
       white-space: nowrap;
     }
   }
@@ -626,13 +648,13 @@ export default {
 }
 .sync-label {
   font-size: 24rpx;
-  color: #6C5CE7;
+  color: var(--app-primary, #6C5CE7);
   font-weight: bold;
 }
 .sync-value {
   margin-left: 12rpx;
   font-size: 24rpx;
-  color: #2D3436;
+  color: var(--app-text, #2D3436);
 }
 
 /* 时间选择 */
@@ -646,25 +668,25 @@ export default {
   align-items: baseline;
   justify-content: center;
   padding: 20rpx 32rpx;
-  background: #F8F9FD;
+  background: var(--app-input-bg, #F8F9FD);
   border-radius: 16rpx;
-  border: 2rpx solid #E8ECF4;
+  border: 2rpx solid var(--app-border, #E8ECF4);
   min-width: 120rpx;
 }
 .time-text {
   font-size: 36rpx;
   font-weight: bold;
-  color: #2D3436;
+  color: var(--app-text, #2D3436);
 }
 .time-unit {
   margin-left: 8rpx;
   font-size: 24rpx;
-  color: #636E72;
+  color: var(--app-text-grey, #636E72);
 }
 .time-sep {
   font-size: 36rpx;
   font-weight: bold;
-  color: #6C5CE7;
+  color: var(--app-primary, #6C5CE7);
 }
 .shichen-tag {
   margin-left: auto;
@@ -672,7 +694,7 @@ export default {
   background: rgba(108, 92, 231, 0.1);
   border-radius: 20rpx;
   font-size: 22rpx;
-  color: #6C5CE7;
+  color: var(--app-primary, #6C5CE7);
 }
 
 /* 按钮 */
@@ -694,13 +716,14 @@ export default {
   justify-content: center;
   gap: 12rpx;
   padding: 28rpx 0;
-  background: #FFFFFF;
+  background: var(--app-card, #FFFFFF);
   border-radius: 20rpx;
   box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.06);
+  transition: background-color 0.3s ease;
 }
 .quick-text {
   font-size: 26rpx;
-  color: #2D3436;
+  color: var(--app-text, #2D3436);
 }
 .badge {
   position: absolute;
@@ -724,6 +747,6 @@ export default {
 }
 .footer-text {
   font-size: 22rpx;
-  color: #B2BEC3;
+  color: var(--app-text-light, #B2BEC3);
 }
 </style>

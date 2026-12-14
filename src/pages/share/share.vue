@@ -214,6 +214,10 @@ export default {
         if (form.name && fullInfo.nameScore.score > 0) {
           data.items.push({ label: '姓名打分', value: `${fullInfo.nameScore.score} 分` });
         }
+        // 二维码（H5 端支持，内容为分享链接）
+        if (this.shareLink) {
+          data.qrcode = this.shareLink;
+        }
         this.imageBase64 = await generateShareImage(data);
         if (!this.imageBase64) {
           uni.showToast({ title: '生成失败，请重试', icon: 'none' });
@@ -285,7 +289,7 @@ export default {
   justify-content: center;
   gap: 10rpx;
   padding: 20rpx 0;
-  background: #FFFFFF;
+  background: var(--app-card, #FFFFFF);
   border-radius: 16rpx;
   border: 2rpx solid #E8ECF4;
 }
@@ -295,7 +299,7 @@ export default {
 }
 .type-text {
   font-size: 24rpx;
-  color: #636E72;
+  color: var(--app-text-grey, #636E72);
 }
 .type-item.active .type-text {
   color: #FFFFFF;
@@ -308,7 +312,7 @@ export default {
   flex-direction: column;
 }
 .share-card {
-  background: #FFFFFF;
+  background: var(--app-card, #FFFFFF);
   border-radius: 24rpx;
   padding: 28rpx;
   margin-bottom: 24rpx;
@@ -317,7 +321,7 @@ export default {
 
 /* 图片预览 */
 .preview-card {
-  background: #FFFFFF;
+  background: var(--app-card, #FFFFFF);
   border-radius: 24rpx;
   padding: 20rpx;
   margin-bottom: 24rpx;
@@ -345,12 +349,12 @@ export default {
 }
 .placeholder-text {
   font-size: 24rpx;
-  color: #B2BEC3;
+  color: var(--app-text-light, #B2BEC3);
 }
 
 /* 链接卡片 */
 .link-card {
-  background: #FFFFFF;
+  background: var(--app-card, #FFFFFF);
   border-radius: 24rpx;
   padding: 28rpx;
   margin-bottom: 24rpx;
@@ -358,7 +362,7 @@ export default {
 .link-label {
   display: block;
   font-size: 24rpx;
-  color: #636E72;
+  color: var(--app-text-grey, #636E72);
   margin-bottom: 16rpx;
 }
 .link-box {
@@ -366,7 +370,7 @@ export default {
   align-items: center;
   gap: 12rpx;
   padding: 20rpx;
-  background: #F8F9FD;
+  background: var(--app-input-bg, #F8F9FD);
   border-radius: 14rpx;
   border: 2rpx solid #E8ECF4;
 }
@@ -381,12 +385,12 @@ export default {
   display: block;
   margin-top: 16rpx;
   font-size: 22rpx;
-  color: #B2BEC3;
+  color: var(--app-text-light, #B2BEC3);
 }
 
 /* 文字卡片 */
 .text-card {
-  background: #FFFFFF;
+  background: var(--app-card, #FFFFFF);
   border-radius: 24rpx;
   padding: 28rpx;
   margin-bottom: 24rpx;
@@ -394,18 +398,18 @@ export default {
 .text-label {
   display: block;
   font-size: 24rpx;
-  color: #636E72;
+  color: var(--app-text-grey, #636E72);
   margin-bottom: 16rpx;
 }
 .text-box {
   padding: 20rpx;
-  background: #F8F9FD;
+  background: var(--app-input-bg, #F8F9FD);
   border-radius: 14rpx;
   border: 2rpx solid #E8ECF4;
 }
 .text-content {
   font-size: 24rpx;
-  color: #2D3436;
+  color: var(--app-text, #2D3436);
   line-height: 1.8;
   white-space: pre-wrap;
 }
@@ -426,7 +430,7 @@ export default {
   gap: 12rpx;
   width: 100%;
   padding: 24rpx 0;
-  background: #FFFFFF;
+  background: var(--app-card, #FFFFFF);
   border: 2rpx solid #00B894;
   border-radius: 40rpx;
   font-size: 28rpx;
@@ -447,6 +451,6 @@ export default {
 }
 .footer-text {
   font-size: 22rpx;
-  color: #B2BEC3;
+  color: var(--app-text-light, #B2BEC3);
 }
 </style>
