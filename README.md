@@ -179,6 +179,31 @@ npx gh-pages -d dist/build/h5
 npx serve dist/build/h5           # 本地预览
 ```
 
+### 方案三：Vercel / Netlify / Cloudflare Pages（海外免费托管，CI 构建无内存限制）
+
+项目已内置各平台 SPA 配置文件（`vercel.json`、`netlify.toml`），一键部署：
+
+```bash
+# 先构建产物
+./scripts/deploy.sh build
+
+# Vercel（推荐，全球 CDN）
+npm i -g vercel && vercel login
+./scripts/deploy.sh vercel
+
+# Netlify（支持拖拽 dist/build/h5 目录直接部署）
+npm i -g netlify-cli && netlify login
+./scripts/deploy.sh netlify
+
+# Cloudflare Pages
+npm i -g wrangler && wrangler login
+./scripts/deploy.sh cloudflare
+```
+
+各平台均已配置 SPA 路由重写（刷新页面不 404）与静态资源长缓存。
+
+> 提示：GitHub Pages 出现 404 通常是因为仓库未创建、或未在 **Settings → Pages** 中将 Source 设为 **GitHub Actions** / **gh-pages 分支**。确认这两项后等待工作流运行完成即可。
+
 ### 分享链接说明
 部署完成后，`src/utils/share.js` 中 `generateShareLink` 会基于当前域名生成链接：
 - 生产环境自动使用部署域名（如 `https://user.github.io/ageapp/`）
