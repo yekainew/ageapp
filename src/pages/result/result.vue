@@ -247,6 +247,18 @@
         </view>
       </view>
       <text class="fun-advice">您已经来到这个世界 {{ result.age.totalDays }} 天，约占人生 80 年旅程的 {{ lifePercent }}%。</text>
+
+      <!-- 趣味指标列表 -->
+      <view class="funfacts-list">
+        <view class="funfact-item" v-for="(f, idx) in funFacts" :key="idx">
+          <text class="funfact-label">{{ f.label }}</text>
+          <view class="funfact-value-row">
+            <text class="funfact-value">{{ f.value }}</text>
+            <text class="funfact-unit">{{ f.unit }}</text>
+          </view>
+        </view>
+      </view>
+      <text class="funfacts-note">* 以上数据基于平均值估算，仅供参考娱乐</text>
     </view>
 
     <!-- 生日倒计时 -->
@@ -305,6 +317,7 @@
 <script>
 import { generateShareLink, copyToClipboard } from '../../utils/share.js';
 import { getNextBirthday, countdownText } from '../../utils/birthday.js';
+import { getFunFacts } from '../../utils/funfacts.js';
 
 const WEEK_NAMES = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
 
@@ -470,6 +483,11 @@ export default {
     lifePercent() {
       const days = this.result.age.totalDays || 0;
       return (days / (80 * 365.25) * 100).toFixed(1);
+    },
+    funFacts() {
+      const days = this.result.age.totalDays || 0;
+      const ageYears = this.result.age.years || 0;
+      return getFunFacts(days, ageYears);
     },
     birthday() {
       const s = this.result.fullInfo?.solar;
@@ -944,6 +962,49 @@ export default {
   font-size: 22rpx;
   color: var(--app-text-grey, #636E72);
   line-height: 1.6;
+  text-align: center;
+}
+
+/* 趣味指标列表 */
+.funfacts-list {
+  margin-top: 20rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+}
+.funfact-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14rpx 20rpx;
+  background: var(--app-input-bg, #F8F9FD);
+  border-radius: 12rpx;
+}
+.funfact-label {
+  font-size: 24rpx;
+  color: var(--app-text-grey, #636E72);
+  flex-shrink: 0;
+}
+.funfact-value-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8rpx;
+  text-align: right;
+}
+.funfact-value {
+  font-size: 26rpx;
+  font-weight: bold;
+  color: var(--app-primary, #6C5CE7);
+}
+.funfact-unit {
+  font-size: 20rpx;
+  color: var(--app-text-light, #B2BEC3);
+}
+.funfacts-note {
+  display: block;
+  margin-top: 16rpx;
+  font-size: 20rpx;
+  color: var(--app-text-light, #B2BEC3);
   text-align: center;
 }
 
