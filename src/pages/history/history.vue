@@ -18,7 +18,7 @@
       </view>
       <view class="stat-divider"></view>
       <view class="stat-item" @tap="importData">
-        <u-icon name="upload" color="#6C5CE7" size="20"></u-icon>
+        <u-icon name="download" color="#6C5CE7" size="20"></u-icon>
         <text class="stat-label" style="color:#6C5CE7">导入</text>
       </view>
       <view class="stat-divider"></view>
@@ -108,16 +108,21 @@
           <view class="edit-item">
             <text class="edit-label">出生日期（新历）</text>
             <u-datetime-picker
+              :show="showEditPicker"
               v-model="editForm.birthDate"
               mode="date"
               :start-year="1900"
               :end-year="currentYear"
+              :closeOnClickOverlay="true"
               @confirm="onEditDateConfirm"
+              @close="showEditPicker = false"
             >
-              <view class="picker-display">
-                <text class="picker-text">{{ editForm.birthDate || '请选择' }}</text>
-                <u-icon name="calendar-fill" color="#6C5CE7" size="18"></u-icon>
-              </view>
+              <template v-slot:trigger>
+                <view class="picker-display" @click="showEditPicker = true">
+                  <text class="picker-text">{{ editForm.birthDate || '请选择' }}</text>
+                  <u-icon name="calendar-fill" color="#6C5CE7" size="18"></u-icon>
+                </view>
+              </template>
             </u-datetime-picker>
           </view>
 
@@ -177,6 +182,7 @@ export default {
       minuteRange: Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0')),
       // 编辑
       showEdit: false,
+      showEditPicker: false,
       editTarget: null,
       editForm: { name: '', birthDate: '', hour: 12, minute: 0 },
       // 删除
@@ -246,6 +252,7 @@ export default {
     },
     onEditDateConfirm(e) {
       this.editForm.birthDate = e.value;
+      this.showEditPicker = false;
     },
     onEditHourChange(e) {
       this.editForm.hour = e.detail.value;
