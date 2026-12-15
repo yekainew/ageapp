@@ -66,7 +66,7 @@ export function solarToLunar(date) {
     // 建除十二神
     zhiXing: lunar.getZhiXing(),
     // 黄道黑道
-    tianShen: lunar.getTianShen(),
+    tianShen: lunar.getDayTianShen(),
     // 宜忌
     yi: lunar.getDayYi(),
     ji: lunar.getDayJi(),
