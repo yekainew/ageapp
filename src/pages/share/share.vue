@@ -7,7 +7,7 @@
         :class="{ active: shareType === 'image' }"
         @tap="shareType = 'image'"
       >
-        <u-icon name="image-fill" :color="shareType === 'image' ? '#FFFFFF' : '#6C5CE7'" size="20"></u-icon>
+        <u-icon name="photo-fill" :color="shareType === 'image' ? '#FFFFFF' : '#6C5CE7'" size="20"></u-icon>
         <text class="type-text">分享图片</text>
       </view>
       <view
@@ -15,7 +15,7 @@
         :class="{ active: shareType === 'link' }"
         @tap="shareType = 'link'"
       >
-        <u-icon name="link" :color="shareType === 'link' ? '#FFFFFF' : '#6C5CE7'" size="20"></u-icon>
+        <u-icon name="share" :color="shareType === 'link' ? '#FFFFFF' : '#6C5CE7'" size="20"></u-icon>
         <text class="type-text">分享链接</text>
       </view>
       <view
@@ -34,7 +34,7 @@
         <canvas id="shareCanvas" canvas-id="shareCanvas" class="share-canvas"></canvas>
         <image v-if="imageBase64" :src="imageBase64" mode="widthFix" class="share-image" />
         <view v-else class="canvas-placeholder">
-          <u-icon name="image" color="#B2BEC3" size="48"></u-icon>
+          <u-icon name="photo" color="#B2BEC3" size="48"></u-icon>
           <text class="placeholder-text">点击上方按钮生成图片</text>
         </view>
       </view>
@@ -65,7 +65,7 @@
         <text class="link-label">分享链接</text>
         <view class="link-box" @tap="copyLink">
           <text class="link-text">{{ shareLink }}</text>
-          <u-icon name="copy" color="#6C5CE7" size="18"></u-icon>
+          <u-icon name="order" color="#6C5CE7" size="18"></u-icon>
         </view>
         <text class="link-hint">点击链接可复制，好友打开链接可直接查看计算结果</text>
       </view>
@@ -112,7 +112,7 @@
     <!-- #ifndef H5 -->
     <view class="friend-row">
       <button class="friend-btn" open-type="share">
-        <u-icon name="wechat-fill" color="#00B894" size="20"></u-icon>
+        <u-icon name="weixin-fill" color="#00B894" size="20"></u-icon>
         <text class="friend-text">分享给微信好友</text>
       </button>
     </view>
