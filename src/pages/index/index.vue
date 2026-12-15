@@ -4,9 +4,13 @@
     <view class="header">
       <view class="header-bg"></view>
       <view class="header-content">
-        <text class="title">年龄计算器</text>
         <text class="subtitle">精确计算您的年龄 · 新历农历互转</text>
       </view>
+    </view>
+
+    <!-- 今日生日提示 -->
+    <view v-if="birthdayToday" class="birthday-banner" @tap="goHistory">
+      <text class="birthday-banner-text">🎂 今天是 {{ birthdayToday }} 的生日！点击查看记录送上祝福</text>
     </view>
 
     <!-- 主表单卡片 -->
@@ -50,16 +54,21 @@
         <!-- 新历选择 -->
         <view v-if="form.calendarType === 'solar'" class="picker-row">
           <u-datetime-picker
+            :show="showSolarPicker"
             v-model="form.solarDate"
             mode="date"
             :start-year="1900"
             :end-year="currentYear"
+            :closeOnClickOverlay="true"
             @confirm="onSolarConfirm"
+            @close="showSolarPicker = false"
           >
-            <view class="picker-display">
-              <text class="picker-text">{{ solarDateText }}</text>
-              <u-icon name="calendar-fill" color="#6C5CE7" size="20"></u-icon>
-            </view>
+            <template v-slot:trigger>
+              <view class="picker-display" @click="showSolarPicker = true">
+                <text class="picker-text">{{ solarDateText }}</text>
+                <u-icon name="calendar-fill" color="#6C5CE7" size="20"></u-icon>
+              </view>
+            </template>
           </u-datetime-picker>
         </view>
 
@@ -177,13 +186,22 @@
         <view class="badge" v-if="historyCount > 0">{{ historyCount }}</view>
       </view>
       <view class="quick-item" @tap="toggleTheme">
-        <u-icon :name="isDark ? 'moon' : 'sun-fill'" :color="isDark ? '#FDCB6E' : '#6C5CE7'" size="22"></u-icon>
+        <u-icon :name="isDark ? 'star-fill' : 'star'" :color="isDark ? '#FDCB6E' : '#6C5CE7'" size="22"></u-icon>
         <text class="quick-text">{{ isDark ? '深色模式' : '浅色模式' }}</text>
+      </view>
+      <view class="quick-item" @tap="togglePrivate">
+        <u-icon :name="privateMode ? 'eye-off' : 'eye'" :color="privateMode ? '#E17055' : '#6C5CE7'" size="22"></u-icon>
+        <text class="quick-text">{{ privateMode ? '隐私模式' : '无痕计算' }}</text>
       </view>
       <view class="quick-item" @tap="clearAll">
         <u-icon name="trash" color="#E17055" size="22"></u-icon>
         <text class="quick-text">清空数据</text>
       </view>
+    </view>
+
+    <!-- 隐私模式提示 -->
+    <view v-if="privateMode" class="private-tip">
+      <text class="private-tip-text">🔒 隐私模式已开启：计算结果不会保存到历史记录</text>
     </view>
 
     <!-- 版本信息 -->
@@ -197,7 +215,7 @@
 import { getFullBirthdayInfo, calcExactAge } from '../../utils/age.js';
 import { Solar, Lunar } from 'lunar-javascript';
 import { solarToLunar, lunarToSolar, getShiChen } from '../../utils/lunar.js';
-import { getHistory, addHistory, clearHistory } from '../../utils/history.js';
+import { getHistory, addHistory, clearHistory, formatDate } from '../../utils/history.js';
 import { getThemeMode, setThemeMode, applyTheme, isDarkMode } from '../../utils/theme.js';
 
 const LUNAR_MONTH_NAMES = ['', '正月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '冬月', '腊月'];
@@ -235,7 +253,13 @@ export default {
       shichenInfo: null,
       // 主题
       isDark: false,
-      themeMode: 'auto'
+      themeMode: 'auto',
+      // 隐私模式（无痕计算，不保存历史记录）
+      privateMode: false,
+      // 今日生日提示
+      birthdayToday: '',
+      // 新历日期选择器显隐
+      showSolarPicker: false
     };
   },
   computed: {
@@ -302,10 +326,19 @@ export default {
     // 初始化主题
     this.themeMode = getThemeMode();
     this.isDark = isDarkMode(this.themeMode);
+    // 检测今日生日
+    this.checkBirthdayToday();
     // 检查 URL 参数（分享链接进入）
     this.checkShareParams();
   },
   methods: {
+    togglePrivate() {
+      this.privateMode = !this.privateMode;
+      uni.showToast({
+        title: this.privateMode ? '隐私模式已开启' : '隐私模式已关闭',
+        icon: 'none'
+      });
+    },
     toggleTheme() {
       // 循环切换：auto -> light -> dark -> auto
       const cycle = { auto: 'light', light: 'dark', dark: 'auto' };
@@ -322,6 +355,36 @@ export default {
       const d = String(date.getDate()).padStart(2, '0');
       return `${y}-${m}-${d}`;
     },
+    checkBirthdayToday() {
+      // 检测历史记录中今天是否某人生日（新历或农历）
+      const history = getHistory();
+      if (history.length === 0) return;
+      const now = new Date();
+      const todayM = now.getMonth() + 1;
+      const todayD = now.getDate();
+      const todayStr = formatDate(now); // YYYY-MM-DD
+      for (const item of history) {
+        if (!item.birthDate) continue;
+        // 新历生日：月日匹配
+        if (item.calendarType !== 'lunar') {
+          const parts = item.birthDate.split('-');
+          if (parts.length === 3 && parseInt(parts[1]) === todayM && parseInt(parts[2]) === todayD) {
+            this.birthdayToday = item.name || '一位好友';
+            return;
+          }
+        } else {
+          // 农历生日：转换今年农历月日对比
+          try {
+            const lunar = Lunar.fromDate(now);
+            if (lunar.getMonth() === item.lunarMonth && lunar.getDay() === item.lunarDay) {
+              this.birthdayToday = item.name || '一位好友';
+              return;
+            }
+          } catch (e) { /* ignore */ }
+        }
+      }
+      this.birthdayToday = '';
+    },
     buildYearRange(start, end) {
       const arr = [];
       for (let y = end; y >= start; y--) arr.push(y);
@@ -333,6 +396,7 @@ export default {
     },
     onSolarConfirm(e) {
       this.form.solarDate = e.value;
+      this.showSolarPicker = false;
       this.updateSync();
     },
     onLunarYearChange(e) {
@@ -434,40 +498,43 @@ export default {
           this.form.minute
         );
 
-        // 保存历史记录
-        const record = {
-          name: this.form.name,
-          birthDate: this.form.calendarType === 'solar'
-            ? this.form.solarDate
-            : `${this.form.lunarYear}-${this.form.lunarMonth}-${this.form.lunarDay}`,
-          calendarType: this.form.calendarType,
-          lunarYear: this.form.lunarYear,
-          lunarMonth: this.form.lunarMonth,
-          lunarDay: this.form.lunarDay,
-          isLeapMonth: this.form.isLeapMonth,
-          hour: this.form.hour,
-          minute: this.form.minute,
-          result: {
-            years: age.years,
-            months: age.months,
-            days: age.days,
-            totalDays: age.totalDays,
-            constellation: fullInfo.constellation.name,
-            zodiac: fullInfo.zodiac.name,
-            fiveElements: fullInfo.fiveElements,
-            nameScore: fullInfo.nameScore.score,
-            lunarDisplay: `${fullInfo.lunar.yearInChinese}年${fullInfo.lunar.monthInChinese}${fullInfo.lunar.dayInChinese}`,
-            solarDisplay: `${fullInfo.solar.year}-${String(fullInfo.solar.month).padStart(2, '0')}-${String(fullInfo.solar.day).padStart(2, '0')}`
-          }
-        };
-        addHistory(record);
+        // 保存历史记录（隐私模式下跳过）
+        if (!this.privateMode) {
+          const record = {
+            name: this.form.name,
+            birthDate: this.form.calendarType === 'solar'
+              ? this.form.solarDate
+              : `${this.form.lunarYear}-${this.form.lunarMonth}-${this.form.lunarDay}`,
+            calendarType: this.form.calendarType,
+            lunarYear: this.form.lunarYear,
+            lunarMonth: this.form.lunarMonth,
+            lunarDay: this.form.lunarDay,
+            isLeapMonth: this.form.isLeapMonth,
+            hour: this.form.hour,
+            minute: this.form.minute,
+            result: {
+              years: age.years,
+              months: age.months,
+              days: age.days,
+              totalDays: age.totalDays,
+              constellation: fullInfo.constellation.name,
+              zodiac: fullInfo.zodiac.name,
+              fiveElements: fullInfo.fiveElements,
+              nameScore: fullInfo.nameScore.score,
+              lunarDisplay: `${fullInfo.lunar.yearInChinese}年${fullInfo.lunar.monthInChinese}${fullInfo.lunar.dayInChinese}`,
+              solarDisplay: `${fullInfo.solar.year}-${String(fullInfo.solar.month).padStart(2, '0')}-${String(fullInfo.solar.day).padStart(2, '0')}`
+            }
+          };
+          addHistory(record);
+        }
 
-        // 跳转到结果页
+        // 跳转到结果页（携带隐私标记）
         uni.navigateTo({
           url: `/pages/result/result?data=${encodeURIComponent(JSON.stringify({
             form: this.form,
             age,
-            fullInfo
+            fullInfo,
+            private: this.privateMode
           }))}`
         });
       } catch (e) {
@@ -507,7 +574,7 @@ export default {
 /* 头部 */
 .header {
   position: relative;
-  height: 280rpx;
+  height: 160rpx;
   overflow: hidden;
 }
 .header-bg {
@@ -515,9 +582,9 @@ export default {
   top: 0;
   left: 0;
   right: 0;
-  height: 280rpx;
+  height: 160rpx;
   background: linear-gradient(135deg, #6C5CE7 0%, #A29BFE 100%);
-  border-radius: 0 0 40rpx 40rpx;
+  border-radius: 0 0 32rpx 32rpx;
 }
 .header-content {
   position: relative;
@@ -526,24 +593,23 @@ export default {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  height: 240rpx;
-  padding-top: 40rpx;
+  height: 160rpx;
 }
 .title {
-  font-size: 44rpx;
+  font-size: 36rpx;
   font-weight: bold;
   color: #FFFFFF;
-  letter-spacing: 4rpx;
+  letter-spacing: 3rpx;
 }
 .subtitle {
-  margin-top: 12rpx;
-  font-size: 24rpx;
+  margin-top: 8rpx;
+  font-size: 22rpx;
   color: rgba(255, 255, 255, 0.85);
 }
 
 /* 卡片 */
 .card {
-  margin: -60rpx 30rpx 0;
+  margin: -30rpx 30rpx 0;
   padding: 30rpx;
   background: var(--app-card, #FFFFFF);
   border-radius: 24rpx;
@@ -706,24 +772,29 @@ export default {
 .quick-row {
   margin: 30rpx 30rpx 0;
   display: flex;
+  flex-wrap: wrap;
   gap: 20rpx;
 }
 .quick-item {
   position: relative;
-  flex: 1;
+  width: calc(50% - 10rpx);
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 12rpx;
-  padding: 28rpx 0;
+  padding: 24rpx 12rpx;
   background: var(--app-card, #FFFFFF);
   border-radius: 20rpx;
   box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.06);
   transition: background-color 0.3s ease;
+  overflow: hidden;
 }
 .quick-text {
   font-size: 26rpx;
   color: var(--app-text, #2D3436);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .badge {
   position: absolute;
@@ -738,6 +809,33 @@ export default {
   font-size: 20rpx;
   border-radius: 16rpx;
   padding: 0 8rpx;
+}
+
+/* 今日生日横幅 */
+.birthday-banner {
+  margin: 20rpx 30rpx 0;
+  padding: 18rpx 24rpx;
+  background: linear-gradient(90deg, rgba(253, 203, 110, 0.25) 0%, rgba(225, 112, 85, 0.15) 100%);
+  border-radius: 14rpx;
+  text-align: center;
+}
+.birthday-banner-text {
+  font-size: 24rpx;
+  color: #E17055;
+  font-weight: 500;
+}
+
+/* 隐私模式提示 */
+.private-tip {
+  margin: 20rpx 30rpx 0;
+  padding: 16rpx 24rpx;
+  background: rgba(225, 112, 85, 0.08);
+  border-radius: 12rpx;
+  text-align: center;
+}
+.private-tip-text {
+  font-size: 22rpx;
+  color: #E17055;
 }
 
 /* 底部 */
