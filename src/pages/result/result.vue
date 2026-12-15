@@ -12,6 +12,9 @@
           <view class="progress-fill" :style="{ width: progressWidth }"></view>
         </view>
         <text class="progress-label">人生进度（按80岁计）已走过 {{ lifePercent }}%</text>
+        <view v-if="isPrivate" class="private-badge">
+          <text class="private-badge-text">🔒 隐私模式 · 结果未保存</text>
+        </view>
       </view>
     </view>
 
@@ -286,7 +289,7 @@
     <!-- 年龄里程碑 -->
     <view class="card">
       <view class="card-title">
-        <u-icon name="flag-fill" color="#00B894" size="18"></u-icon>
+        <u-icon name="bell-fill" color="#00B894" size="18"></u-icon>
         <text class="card-title-text">人生里程碑</text>
       </view>
       <view class="milestone-list">
@@ -356,6 +359,7 @@ export default {
   data() {
     return {
       result: { form: {}, age: {}, fullInfo: {} },
+      isPrivate: false,
       weekNames: WEEK_NAMES,
       constellationTraits: CONSTELLATION_TRAITS,
       zodiacEmoji: ZODIAC_EMOJI
@@ -510,6 +514,7 @@ export default {
     try {
       const data = JSON.parse(decodeURIComponent(options.data));
       this.result = data;
+      this.isPrivate = !!data.private;
       // 计算出生日期用于里程碑
       if (data.fullInfo?.solar) {
         const s = data.fullInfo.solar;
@@ -528,6 +533,10 @@ export default {
       return WUXING_BGS[wx] || 'rgba(0,0,0,0.05)';
     },
     goShare(type) {
+      if (this.isPrivate) {
+        uni.showToast({ title: '隐私模式下不支持分享', icon: 'none' });
+        return;
+      }
       uni.navigateTo({
         url: `/pages/share/share?type=${type}&data=${encodeURIComponent(JSON.stringify({
           form: this.result.form,
@@ -615,6 +624,16 @@ export default {
   margin-top: 12rpx;
   font-size: 22rpx;
   color: rgba(255, 255, 255, 0.7);
+}
+.private-badge {
+  margin-top: 16rpx;
+  padding: 8rpx 24rpx;
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 24rpx;
+}
+.private-badge-text {
+  font-size: 22rpx;
+  color: rgba(255, 255, 255, 0.9);
 }
 
 /* 卡片 */
